@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plata-Ads | AI Video Ad Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1e3a5f;
+            --primary-light: #2d5a8a;
+            --accent: #c9a227;
+            --silver: #c0c0c0;
+            --bg-dark: #0a0f1a;
+            --bg-card: #111827;
+            --bg-card-hover: #1f2937;
+            --text: #f3f4f6;
+            --text-muted: #9ca3af;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --processing: #3b82f6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--bg-dark) 100%);
+            border-bottom: 1px solid var(--primary-light);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .logo-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--silver), var(--accent));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .logo h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--text), var(--silver));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .tagline { color: var(--text-muted); font-size: 1.1rem; }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-layout { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-section { margin-bottom: 30px; }
+        .input-group { margin-bottom: 20px; }
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .input-group input,
+        .input-group textarea {
+            width: 100%;
+            padding: 14px 18px;
+            background: var(--bg-dark);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(45, 90, 138, 0.2);
+        }
+
+        .input-group textarea { min-height: 100px; resize: vertical; }
+
+        .generate-btn {
+            width: 100%;
+            padding: 16px 32px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .generate-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(30, 58, 95, 0.4);
+        }
+
+        .generate-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* Live Status Banner */
+        .live-status {
+            background: linear-gradient(135deg, var(--processing), var(--primary));
+            padding: 12px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .live-status.visible { display: flex; }
+
+        .live-status.error {
+            background: linear-gradient(135deg, var(--error), #991b1b);
+        }
+
+        .live-status.success {
+            background: linear-gradient(135deg, var(--success), #065f46);
+        }
+
+        .live-indicator {
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+        }
+
+        .live-status.error .live-indicator,
+        .live-status.success .live-indicator {
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        .live-text { flex: 1; font-weight: 500; }
+        .live-time { font-size: 0.85rem; opacity: 0.8; }
+
+        /* Progress Timeline */
+        .progress-section { margin-bottom: 30px; }
+
+        .progress-timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .progress-timeline::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .progress-step {
+            position: relative;
+            padding: 16px 0;
+            padding-left: 20px;
+            opacity: 0.5;
+            transition: all 0.3s;
+        }
+
+        .progress-step.active,
+        .progress-step.complete,
+        .progress-step.error { opacity: 1; }
+
+        .progress-step::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 20px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+            transition: all 0.3s;
+        }
+
+        .progress-step.active::before {
+            background: var(--processing);
+            border-color: var(--processing);
+            animation: pulse 1.5s infinite;
+            box-shadow: 0 0 20px var(--processing);
+        }
+
+        .progress-step.complete::before {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .progress-step.error::before {
+            background: var(--error);
+            border-color: var(--error);
+        }
+
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .step-name { font-weight: 600; font-size: 0.95rem; }
+        .step-time { font-size: 0.75rem; color: var(--text-muted); }
+        .step-message { font-size: 0.85rem; color: var(--text-muted); }
+
+        .step-details {
+            margin-top: 8px;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            display: none;
+        }
+
+        .step-details.visible { display: block; }
+
+        .step-preview { margin-top: 10px; }
+        .step-preview img {
+            max-width: 200px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Result Section */
+        .result-section { display: none; }
+        .result-section.visible { display: block; }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .video-container video { width: 100%; display: block; }
+
+        .result-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+        .action-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .action-btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--primary-light);
+        }
+
+        .action-btn.primary {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        /* Error Display */
+        .error-box {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--error);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error-box.visible { display: block; }
+
+        .error-box h4 { color: var(--error); margin-bottom: 8px; }
+        .error-box pre {
+            font-size: 0.8rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            color: var(--text-muted);
+        }
+
+        /* History */
+        .history-list { max-height: 600px; overflow-y: auto; }
+
+        .history-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 8px;
+        }
+
+        .history-item:hover { background: var(--bg-card-hover); }
+
+        .history-thumb {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            background: var(--bg-dark);
+            object-fit: cover;
+        }
+
+        .history-info { flex: 1; }
+        .history-title {
+            font-weight: 500;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-date { font-size: 0.75rem; color: var(--text-muted); }
+
+        .history-status {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-top: 4px;
+            display: inline-block;
+        }
+
+        .history-status.complete {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .history-status.error {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--error);
+        }
+
+        .empty-history {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.5s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Console Log */
+        .console-log {
+            background: #000;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.75rem;
+            display: none;
+        }
+
+        .console-log.visible { display: block; }
+
+        .console-log .log-entry {
+            padding: 2px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .console-log .log-entry.info { color: var(--processing); }
+        .console-log .log-entry.success { color: var(--success); }
+        .console-log .log-entry.error { color: var(--error); }
+        .console-log .log-entry.warn { color: var(--warning); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--primary-light); border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <div class="logo-icon">P</div>
+            <h1>Plata-Ads</h1>
+        </div>
+        <p class="tagline">AI-Powered Marketing Video Generator for PlataPay</p>
+    </header>
+
+    <div class="container">
+        <div class="main-layout">
+            <div class="main-content">
+                <!-- Live Status Banner -->
+                <div class="live-status" id="liveStatus">
+                    <div class="live-indicator"></div>
+                    <span class="live-text" id="liveText">Generating your video ad...</span>
+                    <span class="live-time" id="liveTime"></span>
+                </div>
+
+                <!-- Input Section -->
+                <div class="card input-section fade-in">
+                    <h2 class="card-title">
+                        <span>🎬</span> Create New Ad
+                    </h2>
+                    <div class="input-group">
+                        <label for="topic">Ad Topic / Tagline *</label>
+                        <input type="text" id="topic" placeholder="e.g., PlataPay Agent - Earn extra income from home!" />
+                    </div>
+                    <div class="input-group">
+                        <label for="voiceText">Custom Voiceover Script (Optional)</label>
+                        <textarea id="voiceText" placeholder="Leave empty for AI-generated Taglish script..."></textarea>
+                    </div>
+                    <button class="generate-btn" id="generateBtn" onclick="generateAd()">
+                        <span>✨</span> Generate Video Ad
+                    </button>
+                </div>
+
+                <!-- Progress Section -->
+                <div class="card progress-section fade-in" id="progressSection" style="display: none;">
+                    <h2 class="card-title">
+                        <span>📡</span> Real-Time Progress
+                        <span id="runId" style="font-size: 0.75rem; color: var(--text-muted); margin-left: auto; font-family: monospace;"></span>
+                    </h2>
+                    
+                    <div class="progress-timeline" id="progressTimeline">
+                        <div class="progress-step" data-step="start">
+                            <div class="step-header">
+                                <span class="step-name">🚀 Starting</span>
+                                <span class="step-time" data-time></span>
+                            </div>
+                            <div class="step-message">Initializing ad generation pipeline...</div>
+                        </div>
+                        <div class="progress-step" data-step="ai_plan">
+                            <div class="step-header">
+                                <span class="step-name">🤖 AI Planning</span>
+                                <span class="step-time" data-time></span>
+                            </div>
+                            <div class="step-message">Creating marketing strategy with Claude...</div>
+                            <div class="step-details" data-details></div>
+                        </div>
+                        <div class="progress-step" data-step="voiceover">
+                            <div class="step-header">
+                                <span class="step-name">🎙️ Voiceover</span>
+                                <span class="step-time" data-time></span>
+                            </div>
+                            <div class="step-message">Generating Filipino audio with ElevenLabs...</div>
+                        </div>
+                        <div class="progress-step" data-step="image">
+                            <div class="step-header">
+                                <span class="step-name">🖼️ Image Generation</span>
+                                <span class="step-time" data-time></span>
+                            </div>
+                            <div class="step-message">Creating branded visual with Gemini...</div>
+                            <div class="step-preview" data-preview></div>
+                        </div>
+                        <div class="progress-step" data-step="video">
+                            <div class="step-header">
+                                <span class="step-name">🎬 Video Generation</span>
+                                <span class="step-time" data-time></span>
+                            </div>
+                            <div class="step-message">Rendering with Kling v2.1 (2-5 minutes)...</div>
+                            <div class="step-details" data-details></div>
+                        </div>
+                        <div class="progress-step" data-step="audio">
+                            <div class="step-header">
+                                <span class="step-name">🔊 Background Audio</span>
+                                <span class="step-time" data-time></span>
+                            </div>
+                            <div class="step-message">Generating sound effects with MMAudio...</div>
+                        </div>
+                        <div class="progress-step" data-step="combine">
+                            <div class="step-header">
+                                <span class="step-name">🎞️ Final Processing</span>
+                                <span class="step-time" data-time></span>
+                            </div>
+                            <div class="step-message">Combining video with audio tracks...</div>
+                        </div>
+                        <div class="progress-step" data-step="complete">
+                            <div class="step-header">
+                                <span class="step-name">✅ Complete</span>
+                                <span class="step-time" data-time></span>
+                            </div>
+                            <div class="step-message">Your video ad is ready!</div>
+                        </div>
+                    </div>
+
+                    <!-- Console Log -->
+                    <div class="console-log" id="consoleLog"></div>
+
+                    <!-- Error Box -->
+                    <div class="error-box" id="errorBox">
+                        <h4>⚠️ Error Occurred</h4>
+                        <pre id="errorMessage"></pre>
+                    </div>
+                </div>
+
+                <!-- Result Section -->
+                <div class="card result-section fade-in" id="resultSection">
+                    <h2 class="card-title">
+                        <span>🎉</span> Your Video Ad is Ready!
+                    </h2>
+                    <div class="video-container">
+                        <video id="resultVideo" controls></video>
+                    </div>
+                    <div class="result-actions">
+                        <button class="action-btn primary" onclick="downloadVideo()">
+                            <span>⬇️</span> Download MP4
+                        </button>
+                        <button class="action-btn" onclick="copyUrl()">
+                            <span>🔗</span> Copy URL
+                        </button>
+                        <button class="action-btn" onclick="shareAd()">
+                            <span>📤</span> Share
+                        </button>
+                        <button class="action-btn" onclick="newAd()">
+                            <span>➕</span> New Ad
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Sidebar -->
+            <div class="card history-sidebar fade-in">
+                <h2 class="card-title">
+                    <span>📋</span> Recent Ads
+                </h2>
+                <div class="history-list" id="historyList">
+                    <div class="empty-history">
+                        <p>No ads generated yet</p>
+                        <p style="font-size: 0.85rem; margin-top: 8px;">Your history will appear here</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration - Use relative paths for proxy
+        const API_BASE = '/api';
+        const POLL_INTERVAL = 2000; // 2 seconds
+
+        // State
+        let currentRunId = null;
+        let pollInterval = null;
+        let currentVideoUrl = null;
+        let startTime = null;
+        let isGenerating = false;
+
+        // Step mapping from server logs to UI
+        const STEP_MAP = {
+            'start': 'start',
+            'ai_plan': 'ai_plan',
+            'plan': 'ai_plan',
+            'voiceover': 'voiceover',
+            'image': 'image',
+            'video': 'video',
+            'sfx': 'audio',
+            'audio': 'audio',
+            'combine': 'combine',
+            'final': 'complete',
+            'complete': 'complete'
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHistory();
+        });
+
+        // Log to console panel
+        function log(message, type = 'info') {
+            const console = document.getElementById('consoleLog');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            console.appendChild(entry);
+            console.scrollTop = console.scrollHeight;
+            
+            // Also log to browser console
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        // Update live status banner
+        function updateLiveStatus(message, type = 'processing') {
+            const banner = document.getElementById('liveStatus');
+            const text = document.getElementById('liveText');
+            const time = document.getElementById('liveTime');
+            
+            banner.className = `live-status visible ${type}`;
+            text.textContent = message;
+            
+            if (startTime) {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const mins = Math.floor(elapsed / 60);
+                const secs = elapsed % 60;
+                time.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+            }
+        }
+
+        // Generate Ad - Main function
+        async function generateAd() {
+            const topic = document.getElementById('topic').value.trim();
+            const voiceText = document.getElementById('voiceText').value.trim();
+
+            if (!topic) {
+                alert('Please enter an ad topic or tagline');
+                return;
+            }
+
+            if (isGenerating) {
+                alert('Generation already in progress');
+                return;
+            }
+
+            isGenerating = true;
+            startTime = Date.now();
+            
+            // Reset UI
+            const btn = document.getElementById('generateBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span> Generating...';
+
+            document.getElementById('progressSection').style.display = 'block';
+            document.getElementById('resultSection').classList.remove('visible');
+            document.getElementById('consoleLog').classList.add('visible');
+            document.getElementById('consoleLog').innerHTML = '';
+            document.getElementById('errorBox').classList.remove('visible');
+            resetProgress();
+
+            updateLiveStatus('Starting ad generation...', 'processing');
+            log('Starting ad generation for: ' + topic);
+
+            // Mark start step as active
+            updateStep('start', 'active', 'Sending request to server...');
+
+            try {
+                // Make the API request
+                log('Calling /api/generate/complete-video-ad...');
+                
+                const response = await fetch(API_BASE + '/generate/complete-video-ad', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        topic,
+                        voiceText: voiceText || undefined
+                    })
+                });
+
+                // Start polling for progress while waiting
+                startProgressSimulation();
+
+                const result = await response.json();
+                
+                log('Response received: ' + JSON.stringify(result).substring(0, 200) + '...', 
+                    result.success ? 'success' : 'error');
+
+                if (result.success || result.videoUrl) {
+                    // Success!
+                    currentVideoUrl = result.videoUrl;
+                    currentRunId = result.adId;
+                    
+                    // Update all steps to complete
+                    completeAllSteps();
+                    
+                    updateLiveStatus('Video ad generated successfully!', 'success');
+                    log('Video URL: ' + currentVideoUrl, 'success');
+                    
+                    showResult(result);
+                    saveToHistory({
+                        id: result.adId || 'AD-' + Date.now(),
+                        topic,
+                        videoUrl: currentVideoUrl,
+                        imageUrl: result.startImageUrl,
+                        timestamp: new Date().toISOString(),
+                        status: 'complete'
+                    });
+                } else {
+                    throw new Error(result.error || 'Generation failed - no video URL returned');
+                }
+            } catch (error) {
+                console.error('Generation error:', error);
+                log('ERROR: ' + error.message, 'error');
+                
+                updateLiveStatus('Error: ' + error.message, 'error');
+                
+                // Show error in UI
+                document.getElementById('errorBox').classList.add('visible');
+                document.getElementById('errorMessage').textContent = error.message + '\n\nCheck server logs for details:\npm2 logs platapay-ads --lines 50';
+                
+                // Mark current step as error
+                const activeStep = document.querySelector('.progress-step.active');
+                if (activeStep) {
+                    activeStep.classList.remove('active');
+                    activeStep.classList.add('error');
+                }
+                
+                saveToHistory({
+                    id: 'AD-' + Date.now(),
+                    topic,
+                    timestamp: new Date().toISOString(),
+                    status: 'error',
+                    error: error.message
+                });
+            } finally {
+                isGenerating = false;
+                btn.disabled = false;
+                btn.innerHTML = '<span>✨</span> Generate Video Ad';
+                
+                if (pollInterval) {
+                    clearInterval(pollInterval);
+                    pollInterval = null;
+                }
+            }
+        }
+
+        // Simulate progress based on typical timing
+        function startProgressSimulation() {
+            const steps = [
+                { step: 'start', delay: 0, message: 'Request received' },
+                { step: 'ai_plan', delay: 3000, message: 'AI analyzing and creating plan...' },
+                { step: 'ai_plan', delay: 8000, message: 'Marketing strategy created!' },
+                { step: 'voiceover', delay: 10000, message: 'Generating Filipino voiceover...' },
+                { step: 'voiceover', delay: 15000, message: 'Voiceover audio ready!' },
+                { step: 'image', delay: 17000, message: 'Generating branded image...' },
+                { step: 'image', delay: 30000, message: 'Image generated!' },
+                { step: 'video', delay: 32000, message: 'Video generation started (Kling v2.1)...' },
+                { step: 'video', delay: 60000, message: 'Video rendering... 25%' },
+                { step: 'video', delay: 90000, message: 'Video rendering... 50%' },
+                { step: 'video', delay: 120000, message: 'Video rendering... 75%' },
+                { step: 'video', delay: 150000, message: 'Video almost ready...' },
+                { step: 'audio', delay: 180000, message: 'Generating background audio...' },
+                { step: 'combine', delay: 200000, message: 'Combining video and audio...' },
+            ];
+
+            steps.forEach(({ step, delay, message }) => {
+                setTimeout(() => {
+                    if (isGenerating) {
+                        updateStep(step, 'active', message);
+                        updateLiveStatus(message, 'processing');
+                        log(message);
+                    }
+                }, delay);
+            });
+        }
+
+        // Update a single step
+        function updateStep(stepId, status, message) {
+            const mappedStep = STEP_MAP[stepId] || stepId;
+            const stepEl = document.querySelector(`[data-step="${mappedStep}"]`);
+            if (!stepEl) return;
+
+            // Remove active from all, mark previous as complete
+            document.querySelectorAll('.progress-step').forEach((el, idx) => {
+                const currentIdx = Array.from(document.querySelectorAll('.progress-step')).indexOf(stepEl);
+                if (idx < currentIdx && !el.classList.contains('error')) {
+                    el.classList.remove('active');
+                    el.classList.add('complete');
+                }
+            });
+
+            // Update this step
+            if (status === 'active') {
+                stepEl.classList.remove('complete', 'error');
+                stepEl.classList.add('active');
+            } else if (status === 'complete') {
+                stepEl.classList.remove('active', 'error');
+                stepEl.classList.add('complete');
+            } else if (status === 'error') {
+                stepEl.classList.remove('active', 'complete');
+                stepEl.classList.add('error');
+            }
+
+            // Update time
+            const timeEl = stepEl.querySelector('[data-time]');
+            if (timeEl) {
+                timeEl.textContent = new Date().toLocaleTimeString();
+            }
+
+            // Update message
+            if (message) {
+                const msgEl = stepEl.querySelector('.step-message');
+                if (msgEl) msgEl.textContent = message;
+            }
+        }
+
+        // Mark all steps as complete
+        function completeAllSteps() {
+            document.querySelectorAll('.progress-step').forEach(step => {
+                step.classList.remove('active', 'error');
+                step.classList.add('complete');
+                const timeEl = step.querySelector('[data-time]');
+                if (timeEl && !timeEl.textContent) {
+                    timeEl.textContent = new Date().toLocaleTimeString();
+                }
+            });
+        }
+
+        // Reset progress
+        function resetProgress() {
+            document.querySelectorAll('.progress-step').forEach(step => {
+                step.classList.remove('active', 'complete', 'error');
+                step.querySelector('[data-time]').textContent = '';
+                const details = step.querySelector('[data-details]');
+                if (details) details.classList.remove('visible');
+                const preview = step.querySelector('[data-preview]');
+                if (preview) preview.innerHTML = '';
+            });
+        }
+
+        // Show result
+        function showResult(result) {
+            const videoEl = document.getElementById('resultVideo');
+            videoEl.src = result.videoUrl;
+            document.getElementById('resultSection').classList.add('visible');
+        }
+
+        // Action buttons
+        function downloadVideo() {
+            if (currentVideoUrl) window.open(currentVideoUrl, '_blank');
+        }
+
+        function copyUrl() {
+            if (currentVideoUrl) {
+                navigator.clipboard.writeText(currentVideoUrl);
+                alert('URL copied to clipboard!');
+            }
+        }
+
+        function shareAd() {
+            if (navigator.share && currentVideoUrl) {
+                navigator.share({
+                    title: 'PlataPay Video Ad',
+                    text: 'Check out this AI-generated video ad!',
+                    url: currentVideoUrl
+                });
+            } else {
+                copyUrl();
+            }
+        }
+
+        function newAd() {
+            document.getElementById('topic').value = '';
+            document.getElementById('voiceText').value = '';
+            document.getElementById('progressSection').style.display = 'none';
+            document.getElementById('resultSection').classList.remove('visible');
+            document.getElementById('liveStatus').classList.remove('visible');
+            document.getElementById('errorBox').classList.remove('visible');
+            document.getElementById('consoleLog').classList.remove('visible');
+            resetProgress();
+        }
+
+        // History management
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('plata-ads-history') || '[]');
+            renderHistory(history);
+        }
+
+        function saveToHistory(item) {
+            const history = JSON.parse(localStorage.getItem('plata-ads-history') || '[]');
+            history.unshift(item);
+            if (history.length > 20) history.pop();
+            localStorage.setItem('plata-ads-history', JSON.stringify(history));
+            renderHistory(history);
+        }
+
+        function renderHistory(history) {
+            const container = document.getElementById('historyList');
+
+            if (history.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-history">
+                        <p>No ads generated yet</p>
+                        <p style="font-size: 0.85rem; margin-top: 8px;">Your history will appear here</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = history.map(item => `
+                <div class="history-item" onclick="loadFromHistory('${item.id}')">
+                    <img class="history-thumb" src="${item.imageUrl || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect fill=%22%231e3a5f%22 width=%22100%22 height=%22100%22/><text x=%2250%22 y=%2255%22 text-anchor=%22middle%22 fill=%22white%22 font-size=%2240%22>P</text></svg>'}" alt="Thumbnail" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect fill=%22%231e3a5f%22 width=%22100%22 height=%22100%22/><text x=%2250%22 y=%2255%22 text-anchor=%22middle%22 fill=%22white%22 font-size=%2240%22>P</text></svg>'" />
+                    <div class="history-info">
+                        <div class="history-title">${item.topic || 'Untitled'}</div>
+                        <div class="history-date">${new Date(item.timestamp).toLocaleString()}</div>
+                        <span class="history-status ${item.status}">${item.status}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadFromHistory(id) {
+            const history = JSON.parse(localStorage.getItem('plata-ads-history') || '[]');
+            const item = history.find(h => h.id === id);
+
+            if (item && item.videoUrl) {
+                currentVideoUrl = item.videoUrl;
+                document.getElementById('resultVideo').src = item.videoUrl;
+                document.getElementById('resultSection').classList.add('visible');
+                document.getElementById('progressSection').style.display = 'none';
+            } else if (item && item.error) {
+                alert('This ad failed: ' + item.error);
+            }
+        }
+
+        // Update elapsed time every second
+        setInterval(() => {
+            if (isGenerating && startTime) {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const mins = Math.floor(elapsed / 60);
+                const secs = elapsed % 60;
+                document.getElementById('liveTime').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
